@@ -13,7 +13,14 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko">
-      <body>
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap" />
+      </head>
+      <body style={{ background: "var(--color-background-body)" }}>
         <Providers>{children}</Providers>
       </body>
     </html>

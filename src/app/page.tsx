@@ -5,7 +5,6 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Center } from "@astryxdesign/core/Center";
-import { Divider } from "@astryxdesign/core/Divider";
 import { FileInput } from "@astryxdesign/core/FileInput";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -57,6 +56,16 @@ function initialChoice(sheet: OrderSheet): Choice {
     motif1: sheet.slots.motif1.value,
     motif2: sheet.slots.motif2.value,
   };
+}
+
+function Wave() {
+  return (
+    <Center axis="horizontal">
+      <Text color="secondary" aria-hidden>
+        ∿∿∿∿∿
+      </Text>
+    </Center>
+  );
 }
 
 function toList(next: File | File[] | null) {
@@ -146,17 +155,21 @@ export default function Home() {
 
   return (
     <Center axis="horizontal">
-      <VStack gap={8} padding={4} paddingBlock={8} width="100%" maxWidth={720}>
-        <VStack gap={3}>
-          <Heading level={1}>내 도감 주문서</Heading>
-          <Text type="large" display="block">
-            좋아하는 아이템 캡처를 올리면, AI가 어울리는 새 옷의 AI 메이커 주문서를 써 줍니다.
-          </Text>
-          <Text color="secondary" display="block">
-            날개·프릴 같은 디테일은 선택지에 없고 자유 입력도 잠겨 있어, 원하는 옷을 스타일·소재·모티프 4칸으로 옮기기
-            어렵습니다. 한 번 주문하면 결과까지 하루가 걸려 다시 해 보기도 어렵습니다.
-          </Text>
-        </VStack>
+      <VStack gap={6} padding={4} paddingBlock={6} width="100%" maxWidth={520}>
+        <Card variant="pink" padding={6}>
+          <VStack gap={3} hAlign="center">
+            <Heading level={1} color="accent">
+              내 도감 주문서
+            </Heading>
+            <Text type="large" weight="semibold" display="block" justify="center">
+              좋아하는 아이템 캡처를 올리면, AI가 어울리는 새 옷의 AI 메이커 주문서를 써 줍니다.
+            </Text>
+            <Text color="secondary" display="block" justify="center">
+              날개·프릴 같은 디테일은 선택지에 없고 자유 입력도 잠겨 있어, 원하는 옷을 4칸으로 옮기기 어렵습니다. 한 번
+              주문하면 결과까지 하루가 걸립니다.
+            </Text>
+          </VStack>
+        </Card>
 
         <Stepper activeStep={stepIndex} label="진행 단계">
           <Step step={0} label="올리기" />
@@ -214,6 +227,7 @@ export default function Home() {
               <Button
                 variant="primary"
                 size="lg"
+                width="100%"
                 label="AI 주문서 만들기"
                 isDisabled={files.length === 0}
                 clickAction={generate}
@@ -221,12 +235,12 @@ export default function Home() {
               <Text type="supporting">AI가 이미지를 읽는 데 20초 안팎 걸립니다.</Text>
             </VStack>
 
-            <Divider label="캡처가 없다면" />
+            <Wave />
 
             <Card padding={5}>
               <VStack gap={4}>
                 <VStack gap={1}>
-                  <Heading level={3}>이렇게 나옵니다</Heading>
+                  <Heading level={3}>캡처가 없다면, 이렇게 나옵니다</Heading>
                   <Text type="supporting">실제 캡처 1장으로 받은 AI 결과 (2026-12-10)</Text>
                 </VStack>
                 <Grid gap={5} columns={{ minWidth: 220 }}>
@@ -248,7 +262,7 @@ export default function Home() {
                     ))}
                   </VStack>
                 </Grid>
-                <Button label="이 예시로 끝까지 해 보기" onClick={() => openSheet(EXAMPLE_SHEET, true)} />
+                <Button width="100%" label="이 예시로 끝까지 해 보기" onClick={() => openSheet(EXAMPLE_SHEET, true)} />
               </VStack>
             </Card>
           </VStack>
@@ -305,10 +319,10 @@ export default function Home() {
               </VStack>
             )}
 
-            <HStack gap={3} wrap="wrap">
-              <Button variant="primary" label="확인하고 고치기" onClick={() => setScreen("edit")} />
-              <Button label="처음으로" onClick={restart} />
-            </HStack>
+            <VStack gap={2}>
+              <Button variant="primary" size="lg" width="100%" label="확인하고 고치기" onClick={() => setScreen("edit")} />
+              <Button variant="ghost" width="100%" label="처음으로" onClick={restart} />
+            </VStack>
           </VStack>
         )}
 
@@ -334,9 +348,11 @@ export default function Home() {
             <Text type="supporting">
               {editedCount === 0 ? "아직 AI 추천 그대로입니다" : `AI 추천에서 ${editedCount}칸을 고쳤습니다`}
             </Text>
-            <HStack gap={3} wrap="wrap">
+            <VStack gap={2}>
               <Button
                 variant="primary"
+                size="lg"
+                width="100%"
                 label="확정"
                 onClick={() => {
                   setFeedback(null);
@@ -344,8 +360,8 @@ export default function Home() {
                   setScreen("done");
                 }}
               />
-              <Button label="AI 주문서로 돌아가기" onClick={() => setScreen("review")} />
-            </HStack>
+              <Button variant="ghost" width="100%" label="AI 주문서로 돌아가기" onClick={() => setScreen("review")} />
+            </VStack>
           </VStack>
         )}
 
@@ -356,38 +372,43 @@ export default function Home() {
                 <Heading level={2}>게임에 이대로 입력하세요</Heading>
                 <Text type="supporting">Item Maker › Single Mode › New Order 화면에서 위에서부터 차례로 고릅니다</Text>
               </VStack>
-              <Grid gap={3} columns={2}>
+              <VStack gap={2}>
                 {orderLines.map(([label, value], i) => (
-                  <Card key={label} padding={4} variant="muted">
-                    <VStack gap={1}>
-                      <Text type="supporting">
-                        {i + 1}. {label}
-                      </Text>
+                  <HStack key={label} gap={3} vAlign="center">
+                    <VStack gap={0} width={76}>
+                      <Text weight="bold">{label}</Text>
+                      <Text type="supporting">{i + 1}번째</Text>
+                    </VStack>
+                    <Card padding={4} width="100%">
                       <Text type="large" weight="bold">
                         {value}
                       </Text>
-                    </VStack>
-                  </Card>
+                    </Card>
+                  </HStack>
                 ))}
-              </Grid>
+              </VStack>
               <Text type="supporting">
                 {editedCount === 0 ? "AI 추천을 그대로 썼습니다" : `AI 추천에서 ${editedCount}칸을 고쳤습니다`}
               </Text>
-              <HStack gap={3} wrap="wrap">
+              <VStack gap={2}>
                 <Button
                   variant="primary"
+                  size="lg"
+                  width="100%"
                   label={copied ? "복사했습니다" : "주문서 복사"}
                   clickAction={async () => {
                     await navigator.clipboard.writeText(orderLines.map(([l, v]) => `${l}: ${v}`).join("\n"));
                     setCopied(true);
                   }}
                 />
-                <Button label="고치러 돌아가기" onClick={() => setScreen("edit")} />
-                <Button variant="ghost" label="새로 만들기" onClick={restart} />
-              </HStack>
+                <HStack gap={2}>
+                  <Button width="100%" label="고치러 돌아가기" onClick={() => setScreen("edit")} />
+                  <Button width="100%" variant="ghost" label="새로 만들기" onClick={restart} />
+                </HStack>
+              </VStack>
             </VStack>
 
-            <Divider />
+            <Wave />
 
             <VStack gap={4}>
               <VStack gap={1}>
@@ -409,7 +430,7 @@ export default function Home() {
                   setFeedback(null);
                 }}
               />
-              <Button label="결과 비교하기" isDisabled={!resultFile} clickAction={compare} />
+              <Button width="100%" size="lg" label="결과 비교하기" isDisabled={!resultFile} clickAction={compare} />
 
               {feedback && (
                 <VStack gap={5}>
@@ -447,7 +468,7 @@ export default function Home() {
                     ))}
                   </VStack>
                   {changes.length > 0 && (
-                    <Button variant="primary" label="제안대로 다음 주문서 만들기" onClick={applySuggestions} />
+                    <Button variant="primary" size="lg" width="100%" label="제안대로 다음 주문서 만들기" onClick={applySuggestions} />
                   )}
                 </VStack>
               )}
