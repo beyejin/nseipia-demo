@@ -1,0 +1,37 @@
+// 포케코로 유니버스 AI 아이템 메이커 > Single Mode > New Order 화면의 선택지 (2026-12-08 확인)
+export const STYLES = [
+  "Cute Style", "Gothic", "Lolita", "Cyberpunk", "Street Style",
+  "Feminine", "Classic", "Steampunk", "Fantasy",
+] as const;
+
+export const MATERIALS = [
+  "Lace", "Denim", "Velvet", "Satin", "Tulle",
+  "Leather", "Knit", "Sequins", "Vinyl", "Fur",
+] as const;
+
+export const MOTIFS_1 = [
+  "Universe", "Heart", "Polka Dot", "Sparkle", "Crystal", "Musical Note", "Zodiac",
+  "Star", "Moon", "Cloud", "Darkness", "Rainbow", "Thunder", "Raindrop", "Snowflake",
+  "Gem", "Clock", "Ribbon", "Clover", "Candy", "Crown", "Tiara", "Candle", "Key",
+  "Balloon", "Shell", "Gear", "Party",
+] as const;
+
+export const MOTIFS_2 = [
+  "Dog", "Cat", "Rabbit", "Bear", "Polar Bear", "Bird", "Chicken", "Chick", "Panda",
+  "Squirrel", "Penguin", "Lion", "Tiger", "Fox", "Owl", "Mouse", "Hamster", "Hedgehog",
+  "Pegasus", "Unicorn", "Dragon (Small)", "Dragon (Large)", "Turtle", "Dolphin", "Fish",
+  "Whale", "Sea Slug", "Jellyfish", "Shark", "Octopus", "Frog", "Butterfly", "Bee",
+  "Strawberry", "Apple", "Grapes", "Peach", "Mandarin Orange", "Pineapple", "Lemon",
+  "Watermelon", "Ice Cream", "Sushi", "Donut", "Macaron", "Cake", "Chocolate", "Rose",
+  "Sunflower", "Cherry Blossom", "Tulip", "Leaf", "Mushroom", "Egg", "Fairy", "Angel",
+  "Demon", "Flower", "Checks",
+] as const;
+
+export const SLOTS = [
+  { key: "style", label: "스타일", options: STYLES },
+  { key: "material", label: "소재", options: MATERIALS },
+  { key: "motif1", label: "모티프 1", options: MOTIFS_1 },
+  { key: "motif2", label: "모티프 2", options: MOTIFS_2 },
+] as const;
+
+export type SlotKey = (typeof SLOTS)[number]["key"];
