@@ -15,7 +15,7 @@ export const EXAMPLE_SHEET: OrderSheet = {
     { name: "은은한 광택감", kind: "소재감" },
     { name: "천사 같은 우아함", kind: "분위기" },
   ],
-  itemType: "드레스",
+  itemType: "원피스·드레스",
   color: "흰색",
   slots: {
     style: {

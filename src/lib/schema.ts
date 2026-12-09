@@ -31,3 +31,28 @@ export const OrderSheetSchema = z.object({
 });
 
 export type OrderSheet = z.infer<typeof OrderSheetSchema>;
+
+const keepOrChange = <T extends readonly [string, ...string[]]>(options: T) =>
+  z.object({
+    change: z.boolean().describe("다음 주문에서 이 칸을 바꿀지"),
+    to: z.enum(options).describe("바꿀 값. 바꾸지 않으면 지금 값 그대로"),
+    why: z.string().describe("이유, 한국어 한 문장"),
+  });
+
+export const FeedbackSchema = z.object({
+  seen: z
+    .array(z.object({ element: z.string(), note: z.string() }))
+    .describe("의도 요소 중 결과 샘플에 보이는 것"),
+  notSeen: z
+    .array(z.object({ element: z.string(), note: z.string() }))
+    .describe("의도 요소 중 결과 샘플에 안 보이는 것"),
+  summary: z.string().describe("결과가 의도와 얼마나 맞는지 한국어 한두 문장"),
+  next: z.object({
+    style: keepOrChange(STYLES),
+    material: keepOrChange(MATERIALS),
+    motif1: keepOrChange(MOTIFS_1),
+    motif2: keepOrChange(MOTIFS_2),
+  }),
+});
+
+export type Feedback = z.infer<typeof FeedbackSchema>;
