@@ -116,7 +116,7 @@ export default function Home() {
         <VStack gap={2}>
           <Heading level={1}>내 도감 주문서</Heading>
           <Text color="secondary">
-            마음에 드는 아이템 캡처를 올리면, AI 아이템 메이커에 그대로 입력할 주문서를 만들어 드립니다.
+            원하는 옷을 AI 메이커 4칸(스타일·소재·모티프)으로 옮기기 어렵다면, 좋아하는 아이템 캡처만 올리세요. AI가 4칸을 고르고 이유를 보여 줍니다.
           </Text>
         </VStack>
 
@@ -246,10 +246,10 @@ export default function Home() {
 
         {step === "done" && choice && (
           <VStack gap={5}>
-            <Heading level={2}>주문서 완성</Heading>
+            <Heading level={2}>게임에 이대로 입력하세요</Heading>
             <Card padding={6}>
               <VStack gap={3}>
-                <Text type="supporting">Item Maker › Single Mode › New Order 순서대로 입력하세요</Text>
+                <Text type="supporting">Item Maker › Single Mode › New Order 화면에서 위에서부터 차례로 고릅니다</Text>
                 <Divider />
                 {orderLines.map(([label, value]) => (
                   <HStack key={label} gap={4} hAlign="between">
@@ -259,7 +259,9 @@ export default function Home() {
                 ))}
               </VStack>
             </Card>
-            <Text type="supporting">AI 추천에서 고친 칸: {editedCount}개</Text>
+            <Text type="supporting">
+              {editedCount === 0 ? "AI 추천을 그대로 썼습니다" : `AI 추천에서 ${editedCount}칸을 고쳤습니다`}
+            </Text>
             <HStack gap={3}>
               <Button
                 variant="primary"
