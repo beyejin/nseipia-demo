@@ -1,11 +1,20 @@
 import { z } from "zod";
 import { MATERIALS, MOTIFS_1, MOTIFS_2, STYLES } from "./options";
 
+// 요소를 칸으로 옮긴 방식. 못 옮긴 요소는 missing에 따로 둡니다.
+export const HOW = ["직접", "가까운 선택지", "분위기로 흡수"] as const;
+export type How = (typeof HOW)[number];
+
 const slot = <T extends readonly [string, ...string[]]>(options: T) =>
   z.object({
     value: z.enum(options),
     sources: z.array(z.string()).describe("이 칸의 근거가 된 요소 이름 (elements의 name 그대로)"),
     reason: z.string().describe("이 값을 고른 이유, 한국어 한 문장"),
+    how: z
+      .enum(HOW)
+      .describe(
+        "근거 요소를 이 칸으로 옮긴 방식. 직접: 같은 뜻의 선택지가 있음(리본 → Ribbon). 가까운 선택지: 같은 것이 없어 가장 가까운 것으로 바꿈(날개 → Angel). 분위기로 흡수: 특정 사물이 아니라 전체 분위기로 녹임(금색 장식 → Fantasy)",
+      ),
   });
 
 export const OrderSheetSchema = z.object({
@@ -39,12 +48,24 @@ const keepOrChange = <T extends readonly [string, ...string[]]>(options: T) =>
     why: z.string().describe("이유, 한국어 한 문장"),
   });
 
+export const CAUSES = ["칸 경쟁에서 밀림", "가까운 선택지라 약함", "실루엣이 덮어씀", "직접 넣었는데 안 나옴"] as const;
+
 export const FeedbackSchema = z.object({
   seen: z
     .array(z.object({ element: z.string(), note: z.string() }))
     .describe("의도 요소 중 결과 샘플에 보이는 것"),
   notSeen: z
-    .array(z.object({ element: z.string(), note: z.string() }))
+    .array(
+      z.object({
+        element: z.string(),
+        note: z.string(),
+        cause: z
+          .enum(CAUSES)
+          .describe(
+            "안 보인 이유 추정. 칸 경쟁에서 밀림: 넣을 칸이 없어 주문서에 못 들어감. 가까운 선택지라 약함: 가까운 선택지·분위기로 옮겨 결과에 약하게 나옴. 실루엣이 덮어씀: 종류·실루엣 모양이 결과를 좌우함. 직접 넣었는데 안 나옴: 같은 뜻의 선택지를 넣었는데도 안 보임",
+          ),
+      }),
+    )
     .describe("의도 요소 중 결과 샘플에 안 보이는 것"),
   summary: z.string().describe("결과가 의도와 얼마나 맞는지 한국어 한두 문장"),
   next: z.object({
