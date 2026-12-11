@@ -68,7 +68,7 @@ export function Bookmarks({ current, onPick }: { current: Input[]; onPick: (item
       </HStack>
 
       {folder.items.length === 0 ? (
-        <Text type="supporting">아직 비어 있습니다. 위에서 캡처나 그림을 넣고 &quot;지금 넣은 것 이 폴더에 저장&quot;을 누르세요.</Text>
+        <Text type="supporting">아직 비어 있습니다. 입력창에 캡처나 그림을 넣은 뒤 여기서 &quot;지금 넣은 것 이 폴더에 저장&quot;을 누르세요.</Text>
       ) : (
         <VStack gap={2}>
           <Text type="supporting">누르면 주문 재료로 넣습니다 (최대 3개).</Text>
