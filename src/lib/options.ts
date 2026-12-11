@@ -37,4 +37,4 @@ export const SLOTS = [
 export type SlotKey = (typeof SLOTS)[number]["key"];
 
 // 만들 부위. 게임 실루엣 목록은 아직 확인 전이라 큰 분류만 둡니다.
-export const PARTS = ["상의", "하의", "원피스·드레스", "아우터", "신발", "모자·헤어 장식"] as const;
+export const PARTS = ["상의", "하의", "원피스, 드레스", "아우터", "신발", "모자, 헤어 장식"] as const;

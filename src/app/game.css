@@ -1,0 +1,199 @@
+/* 포케유니 AI 메이커 화면 느낌: 모눈 바탕, 남색 테두리 카드, 민트 도트 라벨, 라벤더 버튼 */
+:root {
+  --game-ink: #23263b;
+  --game-mint: #4fd69a;
+  --game-mint-text: #17845a;
+  --game-lavender: #5560dd;
+  --game-line: #dadce6;
+  --game-muted: #5b6070;
+  --game-grid: #eceef3;
+}
+
+body {
+  background-color: var(--color-background-body);
+  background-image: linear-gradient(var(--game-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--game-grid) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.g-pixel {
+  font-family: "DotGothic16", monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--game-mint-text);
+}
+
+.g-header {
+  background: var(--color-background-card);
+  border-bottom: 3px solid var(--game-mint);
+  box-shadow: 0 1px 6px var(--game-mint);
+}
+
+.g-bot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--game-mint);
+}
+
+.g-count {
+  border-radius: 15px;
+  background: var(--color-background-muted);
+  padding: 4px 10px 4px 4px;
+  font-weight: 700;
+}
+
+.g-count .g-pixel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--game-mint);
+  color: var(--game-ink);
+}
+
+/* 말풍선: 흰 바탕에 남색 테두리 */
+.g-bubble {
+  background: var(--color-background-card);
+  border: 1.5px solid var(--game-ink);
+  border-radius: 4px 14px 14px 14px;
+  padding: 9px 12px;
+  line-height: 1.5;
+}
+
+.g-bubble-me {
+  border-radius: 14px 4px 14px 14px;
+}
+
+/* 주문서 카드: 남색 머리띠 + 흰 몸통, 한 겹 */
+.g-sheet {
+  background: var(--color-background-card);
+  border: 1.5px solid var(--game-ink);
+  border-radius: 4px 14px 14px 14px;
+  overflow: hidden;
+}
+
+.g-sheet-head {
+  background: var(--game-ink);
+  color: #ffffff;
+  padding: 10px 14px;
+}
+
+.g-sheet-head .g-pixel {
+  color: var(--game-mint);
+}
+
+.g-sheet-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.g-section {
+  color: var(--game-lavender);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.g-dots {
+  border-top: 2px dotted var(--game-line);
+}
+
+.g-chip {
+  border: 1.5px solid var(--game-line);
+  border-radius: 12px;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.g-field {
+  min-height: 36px;
+  border: 1.5px solid var(--game-line);
+  border-radius: 18px;
+  padding: 0 10px 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.g-how {
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.g-how::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+.g-how-direct {
+  color: #1b6b43;
+}
+
+.g-how-near {
+  color: #8a5a00;
+}
+
+.g-how-mood {
+  color: #a8471a;
+}
+
+.g-item {
+  width: 66px;
+  border: 1.5px solid var(--game-ink);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-background-card);
+}
+
+.g-item img {
+  width: 100%;
+  height: 56px;
+  object-fit: cover;
+  display: block;
+}
+
+.g-item .g-pixel {
+  background: var(--game-ink);
+  color: var(--game-mint);
+  text-align: right;
+  padding: 1px 6px;
+}
+
+.g-row {
+  border-bottom: 1px dashed var(--game-line);
+  padding: 8px 0;
+}
+
+.g-row:last-child {
+  border-bottom: 0;
+}
+
+.g-title {
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+}
+
+.g-value {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.g-el {
+  font-size: 13px;
+}

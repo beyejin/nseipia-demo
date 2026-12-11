@@ -25,6 +25,6 @@ export async function POST(req: Request) {
 1. 살리고 싶었던 요소 하나하나가 결과에 보이는지 판단해 seen / notSeen으로 나눕니다. 근거를 note에 짧게 적고, 안 보인 요소는 cause에 이유를 추정해 적습니다.${body.how ? `\n   칸별로 요소를 옮긴 방식: ${body.how.slice(0, 500)}` : ""}
 2. 결과가 의도와 얼마나 맞는지 summary에 솔직하게 씁니다.
 3. 다음 주문에서 안 보인 요소를 살리려면 4칸 중 무엇을 바꿔야 할지 정합니다. 주문 결과가 나오기까지 하루가 걸리므로, 무엇이 효과였는지 알 수 있게 **최대 1칸만** change=true로 둡니다. 나머지 칸은 change=false, to는 지금 값 그대로 둡니다.
-모든 설명은 한국어로 씁니다.`;
+모든 설명은 한국어로 쓰고, 중간점(·)은 쓰지 않습니다.`;
   return askClaude(images, prompt, FeedbackSchema);
 }
