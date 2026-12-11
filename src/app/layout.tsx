@@ -5,7 +5,7 @@ import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: "내 도감 주문서",
-  description: "마음에 드는 아이템으로 AI 아이템 메이커 주문서를 만들어 줍니다",
+  description: "원하는 아이템의 모습을 AI 아이템 메이커 주문서로 옮겨 줍니다",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
