@@ -4,6 +4,9 @@
 
 ENSAPIA AI 해커톤 과제 01(기존 아바타 서비스에 AI 기능 더하기) 데모입니다. 게임 본체와 연동하지 않는 별도 웹앱입니다.
 
+- 데모: https://nseipia-demo.vercel.app
+- 프로젝트 소개 PDF: [docs/project-intro.pdf](docs/project-intro.pdf)
+
 ## 화면
 
 1. **올리기**: 가진 아이템 캡처 1~3장 + 만들 부위(상의·하의·원피스 등). 캡처가 없으면 저장해 둔 실제 결과 예시로 체험
