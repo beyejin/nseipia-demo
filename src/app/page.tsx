@@ -9,9 +9,11 @@ import { FileInput } from "@astryxdesign/core/FileInput";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Step, Stepper } from "@astryxdesign/core/Stepper";
 import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Thumbnail } from "@astryxdesign/core/Thumbnail";
 import { Token } from "@astryxdesign/core/Token";
@@ -19,21 +21,31 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { EXAMPLE_DATE, EXAMPLE_INPUT, EXAMPLE_SHEET } from "@/lib/example";
 import { PARTS, SLOTS, type SlotKey } from "@/lib/options";
 import type { Feedback, How, OrderSheet } from "@/lib/schema";
+import { Bookmarks } from "./Bookmarks";
+import { DrawPad } from "./DrawPad";
 
 type Screen = "upload" | "review" | "edit" | "done";
+type Input = { src: string; label: string };
+type Way = "capture" | "draw" | "bookmark";
 type Choice = Record<SlotKey, string> & { color: string; itemType: string };
 
 const CHOICE_KEYS: (keyof Choice)[] = ["itemType", "color", "style", "material", "motif1", "motif2"];
 
-// 큰 캡처를 1280px JPEG로 줄여 요청 크기를 Vercel 한도(4.5MB) 안에 둡니다.
-async function toPayload(file: File) {
+// 큰 캡처를 JPEG로 줄여 요청 크기를 Vercel 한도(4.5MB) 안에 둡니다.
+async function toDataUrl(file: File, max = 1280) {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return { mediaType: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.85).split(",")[1] };
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+const fromDataUrl = (src: string) => ({ mediaType: src.slice(5, src.indexOf(";")), data: src.split(",")[1] });
+
+async function toPayload(file: File) {
+  return fromDataUrl(await toDataUrl(file));
 }
 
 async function post<T>(url: string, body: unknown): Promise<T> {
@@ -80,8 +92,10 @@ function toList(next: File | File[] | null) {
 
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("upload");
-  const [files, setFiles] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
+  // 캡처·그림·북마크에서 넣은 주문 재료 (최대 3개). 북마크에 저장하기 쉽도록 작은 data URL로 둡니다.
+  const [inputs, setInputs] = useState<Input[]>([]);
+  const [text, setText] = useState("");
+  const [way, setWay] = useState<Way>("capture");
   const [part, setPart] = useState<string>("원피스·드레스");
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<OrderSheet | null>(null);
@@ -91,12 +105,17 @@ export default function Home() {
   const [resultFile, setResultFile] = useState<File | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
-  function selectFiles(next: File | File[] | null) {
-    const list = toList(next).slice(0, 3);
-    previews.forEach((url) => URL.revokeObjectURL(url));
-    setFiles(list);
-    setPreviews(list.map((f) => URL.createObjectURL(f)));
+  function addInputs(next: Input[]) {
+    setInputs((prev) => {
+      const known = new Set(prev.map((i) => i.src));
+      return [...prev, ...next.filter((i) => !known.has(i.src))].slice(0, 3);
+    });
     setError(null);
+  }
+
+  async function addFiles(next: File | File[] | null) {
+    const list = toList(next).slice(0, 3);
+    addInputs(await Promise.all(list.map(async (f) => ({ src: await toDataUrl(f, 960), label: f.name }))));
   }
 
   function openSheet(next: OrderSheet, example: boolean) {
@@ -111,8 +130,8 @@ export default function Home() {
   async function generate() {
     setError(null);
     try {
-      const images = await Promise.all(files.map(toPayload));
-      openSheet(await post<OrderSheet>("/api/order", { images, part }), false);
+      const images = inputs.map((i) => fromDataUrl(i.src));
+      openSheet(await post<OrderSheet>("/api/order", { images, text: text.trim(), part }), false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "주문서를 만들지 못했습니다.");
     }
@@ -146,7 +165,8 @@ export default function Home() {
   }
 
   function restart() {
-    selectFiles(null);
+    setInputs([]);
+    setText("");
     setSheet(null);
     setChoice(null);
     setIsExample(false);
@@ -175,7 +195,7 @@ export default function Home() {
               내 도감 주문서
             </Heading>
             <Text type="large" weight="semibold" display="block" justify="center">
-              마음에 드는 아이템을 보여 주면, AI가 AI 메이커 주문서로 옮기고 무엇을 못 옮겼는지 알려 줍니다.
+              원하는 옷을 캡처·그림·말로 보여 주면, AI가 AI 메이커 주문서로 옮기고 무엇을 못 옮겼는지 알려 줍니다.
             </Text>
             <Text color="secondary" display="block" justify="center">
               자유 입력이 열리기 전에는 원하는 옷을 정해진 선택지 4칸으로만 주문할 수 있고, 결과는 하루 뒤에 나옵니다.
@@ -185,7 +205,7 @@ export default function Home() {
         </Card>
 
         <Stepper activeStep={stepIndex} label="진행 단계">
-          <Step step={0} label="올리기" />
+          <Step step={0} label="보여 주기" />
           <Step step={1} label="AI 주문서" />
           <Step step={2} label="고치기" />
           <Step step={3} label="주문·비교" />
@@ -195,43 +215,85 @@ export default function Home() {
 
         {screen !== "upload" && (
           <VStack gap={2}>
-            <Text type="label">올린 아이템</Text>
+            <Text type="label">원하는 옷</Text>
             {isExample ? (
               <Text color="secondary">{EXAMPLE_INPUT.join(" · ")} (저장해 둔 실제 AI 결과 예시)</Text>
             ) : (
-              <HStack gap={3}>
-                {previews.map((src, i) => (
-                  <Thumbnail key={src} src={src} alt={`올린 아이템 ${i + 1}`} label={files[i]?.name} />
-                ))}
-              </HStack>
+              <VStack gap={2}>
+                {inputs.length > 0 && (
+                  <HStack gap={3}>
+                    {inputs.map((input, i) => (
+                      <Thumbnail key={input.src} src={input.src} alt={`넣은 그림 ${i + 1}`} label={input.label} />
+                    ))}
+                  </HStack>
+                )}
+                {text.trim() && <Text color="secondary">&ldquo;{text.trim()}&rdquo;</Text>}
+              </VStack>
             )}
           </VStack>
         )}
 
         {screen === "upload" && (
           <VStack gap={5}>
-            <FileInput
-              label="좋아하는 아이템 캡처"
-              description="가진 아이템 중 마음에 드는 것이 보이는 캡처 1~3장. 여러 개가 보이면 원하는 아이템에 표시해 주세요."
-              mode="dropzone"
-              placeholder="눌러서 고르거나 끌어다 놓으세요"
-              accept="image/*"
-              isMultiple
-              maxFiles={3}
-              maxSize={15 * 1024 * 1024}
-              value={files}
-              onChange={selectFiles}
+            <VStack gap={3}>
+              <Heading level={2}>원하는 옷 보여 주기</Heading>
+              <Text type="supporting">캡처, 그림, 북마크 중 편한 방법으로 최대 3개를 넣으세요. 사진 없이 말로만 써도 됩니다.</Text>
+              <SegmentedControl label="보여 주는 방법" layout="fill" value={way} onChange={(v) => setWay(v as Way)}>
+                <SegmentedControlItem value="capture" label="캡처" />
+                <SegmentedControlItem value="draw" label="그리기" />
+                <SegmentedControlItem value="bookmark" label="북마크" />
+              </SegmentedControl>
+              {way === "capture" && (
+                <FileInput
+                  label="마음에 드는 아이템 캡처"
+                  description="가진 아이템이나 마음에 드는 옷이 보이는 캡처. 여러 개가 보이면 원하는 것에 표시해 주세요."
+                  mode="dropzone"
+                  placeholder="눌러서 고르거나 끌어다 놓으세요"
+                  accept="image/*"
+                  isMultiple
+                  maxFiles={3}
+                  maxSize={15 * 1024 * 1024}
+                  value={[]}
+                  onChange={addFiles}
+                />
+              )}
+              {way === "draw" && (
+                <DrawPad onAdd={(src) => addInputs([{ src, label: `그림 ${inputs.length + 1}` }])} />
+              )}
+              {way === "bookmark" && <Bookmarks current={inputs} onPick={(item) => addInputs([item])} />}
+              {inputs.length > 0 && (
+                <VStack gap={2}>
+                  <Text type="label">넣은 것 {inputs.length}/3</Text>
+                  <HStack gap={3}>
+                    {inputs.map((input, i) => (
+                      <Thumbnail
+                        key={input.src}
+                        src={input.src}
+                        alt={`넣은 그림 ${i + 1}`}
+                        label={input.label}
+                        showRemoveOn="always"
+                        onRemove={() => setInputs(inputs.filter((x) => x.src !== input.src))}
+                      />
+                    ))}
+                  </HStack>
+                  {way !== "bookmark" && (
+                    <Button variant="ghost" label="북마크 폴더에 저장하러 가기" onClick={() => setWay("bookmark")} />
+                  )}
+                </VStack>
+              )}
+            </VStack>
+            <TextArea
+              label="말로 설명하기 (선택)"
+              description="사진 없이 이것만 써도 됩니다. 그림이나 캡처와 함께 쓰면 무엇을 살리고 싶은지 알려 줍니다."
+              placeholder="예: 하얀 천사 같은 원피스, 반짝이는 별 장식, 너무 화려하지 않게"
+              rows={3}
+              maxLength={300}
+              value={text}
+              onChange={(v) => setText(v)}
             />
-            {previews.length > 0 && (
-              <HStack gap={3}>
-                {previews.map((src, i) => (
-                  <Thumbnail key={src} src={src} alt={`올린 아이템 ${i + 1}`} label={files[i]?.name} />
-                ))}
-              </HStack>
-            )}
             <Selector
-              label="만들 부위"
-              description="올린 아이템과 함께 입을 새 옷의 부위"
+              label="만들 종류"
+              description="AI 메이커에서 고를 옷의 종류"
               options={[...PARTS]}
               value={part}
               onChange={setPart}
@@ -242,10 +304,10 @@ export default function Home() {
                 size="lg"
                 width="100%"
                 label="AI 주문서 만들기"
-                isDisabled={files.length === 0}
+                isDisabled={inputs.length === 0 && !text.trim()}
                 clickAction={generate}
               />
-              <Text type="supporting">AI가 이미지를 읽는 데 20초 안팎 걸립니다.</Text>
+              <Text type="supporting">AI가 읽고 주문서를 쓰는 데 20초 안팎 걸립니다.</Text>
             </VStack>
 
             <Wave />
