@@ -44,7 +44,7 @@ export const EXAMPLE_SHEET: OrderSheet = {
       "kind": "분위기"
     }
   ],
-  "itemType": "원피스·드레스",
+  "itemType": "원피스, 드레스",
   "color": "흰색",
   "slots": {
     "style": {
@@ -71,7 +71,7 @@ export const EXAMPLE_SHEET: OrderSheet = {
       "sources": [
         "리본 끈"
       ],
-      "reason": "양말·슈즈의 리본 끈을 드레스에도 이어 주면 세트처럼 어울립니다.",
+      "reason": "양말과 슈즈의 리본 끈을 드레스에도 이어 주면 세트처럼 어울립니다.",
       "how": "직접"
     },
     "motif2": {
@@ -91,7 +91,7 @@ export const EXAMPLE_SHEET: OrderSheet = {
     },
     {
       "element": "금색 테두리",
-      "why": "금색 트림은 소재·모티프 선택지에 해당하는 것이 없어 판타지 분위기로만 반영됐습니다."
+      "why": "금색 트림은 소재, 모티프 선택지에 해당하는 것이 없어 판타지 분위기로만 반영됐습니다."
     },
     {
       "element": "풍성한 퍼프 소매",
