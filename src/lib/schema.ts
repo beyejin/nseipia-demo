@@ -25,7 +25,7 @@ export const OrderSheetSchema = z.object({
         kind: z.enum(["색", "소재감", "장식", "형태", "분위기"]),
       }),
     )
-    .describe("올린 이미지들에서 사용자가 좋아할 만한 공통 요소"),
+    .describe("이미지·그림·말에서 뽑은, 사용자가 원하는 옷의 요소"),
   itemType: z.string().describe("만들 아이템 종류 추천, 한국어 (예: 드레스)"),
   color: z.string().describe("주문 화면에서 고를 대표 색, 한국어 (예: 흰색)"),
   slots: z.object({
