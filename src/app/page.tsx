@@ -16,9 +16,9 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { Thumbnail } from "@astryxdesign/core/Thumbnail";
 import { Token } from "@astryxdesign/core/Token";
 import { VStack } from "@astryxdesign/core/VStack";
-import { EXAMPLE_INPUT, EXAMPLE_SHEET } from "@/lib/example";
+import { EXAMPLE_DATE, EXAMPLE_INPUT, EXAMPLE_SHEET } from "@/lib/example";
 import { PARTS, SLOTS, type SlotKey } from "@/lib/options";
-import type { Feedback, OrderSheet } from "@/lib/schema";
+import type { Feedback, How, OrderSheet } from "@/lib/schema";
 
 type Screen = "upload" | "review" | "edit" | "done";
 type Choice = Record<SlotKey, string> & { color: string; itemType: string };
@@ -57,6 +57,12 @@ function initialChoice(sheet: OrderSheet): Choice {
     motif2: sheet.slots.motif2.value,
   };
 }
+
+const HOW_COLOR: Record<How, "green" | "yellow" | "orange"> = {
+  직접: "green",
+  "가까운 선택지": "yellow",
+  "분위기로 흡수": "orange",
+};
 
 function Wave() {
   return (
@@ -118,7 +124,13 @@ export default function Home() {
     try {
       const image = await toPayload(resultFile);
       const elements = sheet.elements.map((e) => e.name);
-      setFeedback(await post<Feedback>("/api/feedback", { image, elements, order: choice }));
+      const how = SLOTS.map((s) => {
+        const slot = sheet.slots[s.key];
+        return choice[s.key] === slot.value
+          ? `${s.label} ${slot.value}: ${slot.how} (${slot.sources.join(", ")})`
+          : `${s.label} ${choice[s.key]}: 사용자가 고침`;
+      }).join(" / ");
+      setFeedback(await post<Feedback>("/api/feedback", { image, elements, how, order: choice }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "결과를 비교하지 못했습니다.");
     }
@@ -127,7 +139,7 @@ export default function Home() {
   function applySuggestions() {
     if (!feedback || !choice) return;
     const next = { ...choice };
-    for (const s of SLOTS) if (feedback.next[s.key].change) next[s.key] = feedback.next[s.key].to;
+    for (const s of changes) next[s.key] = feedback.next[s.key].to;
     setChoice(next);
     setCopied(false);
     setScreen("edit");
@@ -151,7 +163,8 @@ export default function Home() {
     ? [["종류", choice.itemType], ["색", choice.color], ...SLOTS.map((s): [string, string] => [s.label, choice[s.key]])]
     : [];
   const stepIndex = { upload: 0, review: 1, edit: 2, done: 3 }[screen];
-  const changes = feedback ? SLOTS.filter((s) => feedback.next[s.key].change) : [];
+  // 한 번에 한 칸만 바꿉니다. AI가 여러 칸을 골라도 첫 칸만 씁니다.
+  const changes = feedback ? SLOTS.filter((s) => feedback.next[s.key].change).slice(0, 1) : [];
 
   return (
     <Center axis="horizontal">
@@ -162,11 +175,11 @@ export default function Home() {
               내 도감 주문서
             </Heading>
             <Text type="large" weight="semibold" display="block" justify="center">
-              좋아하는 아이템 캡처를 올리면, AI가 어울리는 새 옷의 AI 메이커 주문서를 써 줍니다.
+              마음에 드는 아이템을 보여 주면, AI가 AI 메이커 주문서로 옮기고 무엇을 못 옮겼는지 알려 줍니다.
             </Text>
             <Text color="secondary" display="block" justify="center">
-              날개·프릴 같은 디테일은 선택지에 없고 자유 입력도 잠겨 있어, 원하는 옷을 4칸으로 옮기기 어렵습니다. 한 번
-              주문하면 결과까지 하루가 걸립니다.
+              자유 입력이 열리기 전에는 원하는 옷을 정해진 선택지 4칸으로만 주문할 수 있고, 결과는 하루 뒤에 나옵니다.
+              결과가 오면 무엇이 왜 빠졌는지 짚고 다음에 바꿀 칸 하나를 알려 줍니다.
             </Text>
           </VStack>
         </Card>
@@ -241,7 +254,7 @@ export default function Home() {
               <VStack gap={4}>
                 <VStack gap={1}>
                   <Heading level={3}>캡처가 없다면, 이렇게 나옵니다</Heading>
-                  <Text type="supporting">실제 캡처 1장으로 받은 AI 결과 (2026-12-10)</Text>
+                  <Text type="supporting">실제 캡처 1장으로 받은 AI 결과 ({EXAMPLE_DATE})</Text>
                 </VStack>
                 <Grid gap={5} columns={{ minWidth: 220 }}>
                   <VStack gap={2}>
@@ -283,13 +296,20 @@ export default function Home() {
               <Heading level={2}>
                 새 {sheet.itemType} 주문서 · {sheet.color}
               </Heading>
+              <Text type="supporting">
+                칸마다 요소를 어떻게 옮겼는지 표시합니다. 직접 옮긴 칸이 결과에 가장 잘 남고, 가까운 선택지나 분위기로
+                흡수한 칸은 약하게 나올 수 있습니다.
+              </Text>
               <Grid gap={3} columns={{ minWidth: 280 }}>
                 {SLOTS.map((s) => {
                   const slot = sheet.slots[s.key];
                   return (
                     <Card key={s.key} padding={4}>
                       <VStack gap={2}>
-                        <Text type="supporting">{s.label}</Text>
+                        <HStack gap={2} hAlign="between" vAlign="center">
+                          <Text type="supporting">{s.label}</Text>
+                          <Token label={slot.how} size="sm" color={HOW_COLOR[slot.how]} />
+                        </HStack>
                         <Heading level={3} color="accent">
                           {slot.value}
                         </Heading>
@@ -310,7 +330,11 @@ export default function Home() {
 
             {sheet.missing.length > 0 && (
               <VStack gap={2}>
-                <Heading level={3}>선택지로 옮기지 못한 요소</Heading>
+                <HStack gap={2} vAlign="center">
+                  <Heading level={3}>못 옮긴 요소</Heading>
+                  <Token label="못 옮김" size="sm" color="gray" />
+                </HStack>
+                <Text type="supporting">넣을 칸이 없어 이번 주문에는 빠집니다.</Text>
                 {sheet.missing.map((m) => (
                   <Text key={m.element} display="block">
                     <Text weight="semibold">{m.element}</Text> · {m.why}
@@ -450,13 +474,15 @@ export default function Home() {
                       <Text weight="semibold">안 보이는 요소 {feedback.notSeen.length}개</Text>
                       {feedback.notSeen.map((e) => (
                         <Text key={e.element} display="block">
-                          <Token label={e.element} size="sm" color="red" /> {e.note}
+                          <Token label={e.element} size="sm" color="red" /> <Text weight="semibold">{e.cause}</Text> ·{" "}
+                          {e.note}
                         </Text>
                       ))}
                     </VStack>
                   </Grid>
                   <VStack gap={2}>
-                    <Heading level={3}>다음 주문에서 바꿀 칸 {changes.length}개</Heading>
+                    <Heading level={3}>다음 주문에서 바꿀 칸</Heading>
+                    <Text type="supporting">결과가 하루 뒤에 나오므로, 한 번에 한 칸만 바꿔야 무엇이 효과였는지 알 수 있습니다.</Text>
                     {changes.length === 0 && <Text color="secondary">지금 주문서를 그대로 두는 편이 낫습니다.</Text>}
                     {changes.map((s) => (
                       <Text key={s.key} display="block">
