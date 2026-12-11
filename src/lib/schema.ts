@@ -36,7 +36,7 @@ export const OrderSheetSchema = z.object({
   }),
   missing: z
     .array(z.object({ element: z.string(), why: z.string() }))
-    .describe("4칸 선택지로 옮기지 못한 요소와 이유"),
+    .describe("4칸 선택지로 옮기지 못한 요소와 이유. 옷 한 벌에 들어갈 수 없어 뺀 요소도 여기에 둡니다"),
 });
 
 export type OrderSheet = z.infer<typeof OrderSheetSchema>;

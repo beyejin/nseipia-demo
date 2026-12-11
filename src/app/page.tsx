@@ -334,7 +334,7 @@ export default function Home() {
                   <Heading level={3}>못 옮긴 요소</Heading>
                   <Token label="못 옮김" size="sm" color="gray" />
                 </HStack>
-                <Text type="supporting">넣을 칸이 없어 이번 주문에는 빠집니다.</Text>
+                <Text type="supporting">넣을 칸이 없거나 옷 한 벌에 들어갈 수 없어 이번 주문에는 빠집니다.</Text>
                 {sheet.missing.map((m) => (
                   <Text key={m.element} display="block">
                     <Text weight="semibold">{m.element}</Text> · {m.why}
