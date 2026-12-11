@@ -82,7 +82,7 @@ export default function Home() {
   const [screen, setScreen] = useState<Screen>("upload");
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
-  const [part, setPart] = useState<string>("원피스·드레스");
+  const [part, setPart] = useState<string>("상의");
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<OrderSheet | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
@@ -211,8 +211,8 @@ export default function Home() {
         {screen === "upload" && (
           <VStack gap={5}>
             <FileInput
-              label="좋아하는 아이템 캡처"
-              description="가진 아이템 중 마음에 드는 것이 보이는 캡처 1~3장. 여러 개가 보이면 원하는 아이템에 표시해 주세요."
+              label="원하는 아이템 사진"
+              description="원하는 아이템과 가까운 사진, 또는 마음에 들어 모아 둔 아이템 캡처 1~3장. 여러 개가 보이면 원하는 아이템에 표시해 주세요."
               mode="dropzone"
               placeholder="눌러서 고르거나 끌어다 놓으세요"
               accept="image/*"
@@ -231,7 +231,7 @@ export default function Home() {
             )}
             <Selector
               label="만들 부위"
-              description="올린 아이템과 함께 입을 새 옷의 부위"
+              description="뽑고 싶은 아이템의 부위 (사진 속 다른 부위 요소는 못 옮긴 요소로 빠집니다)"
               options={[...PARTS]}
               value={part}
               onChange={setPart}
@@ -334,7 +334,7 @@ export default function Home() {
                   <Heading level={3}>못 옮긴 요소</Heading>
                   <Token label="못 옮김" size="sm" color="gray" />
                 </HStack>
-                <Text type="supporting">넣을 칸이 없거나 옷 한 벌에 들어갈 수 없어 이번 주문에는 빠집니다.</Text>
+                <Text type="supporting">넣을 칸이 없거나 고른 부위 한 개에 들어갈 수 없어 이번 주문에는 빠집니다.</Text>
                 {sheet.missing.map((m) => (
                   <Text key={m.element} display="block">
                     <Text weight="semibold">{m.element}</Text> · {m.why}
