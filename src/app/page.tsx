@@ -21,7 +21,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { Thumbnail } from "@astryxdesign/core/Thumbnail";
 import { VStack } from "@astryxdesign/core/VStack";
 import { EXAMPLE_INPUT, EXAMPLE_SHEET } from "@/lib/example";
-import { PARTS, SLOTS, type SlotKey } from "@/lib/options";
+import { MAX_IMAGES, PARTS, SLOTS, type SlotKey } from "@/lib/options";
 import type { Feedback, How, OrderSheet } from "@/lib/schema";
 import { Bookmarks } from "./Bookmarks";
 import { DrawPad } from "./DrawPad";
@@ -178,12 +178,12 @@ export default function Home() {
   function addInputs(next: Input[]) {
     setInputs((prev) => {
       const known = new Set(prev.map((i) => i.src));
-      return [...prev, ...next.filter((i) => !known.has(i.src))].slice(0, 3);
+      return [...prev, ...next.filter((i) => !known.has(i.src))].slice(0, MAX_IMAGES);
     });
   }
 
   async function addFiles(list: FileList | null) {
-    const files = Array.from(list ?? []).slice(0, 3);
+    const files = Array.from(list ?? []).slice(0, MAX_IMAGES);
     addInputs(await Promise.all(files.map(async (f) => ({ src: await toDataUrl(f), label: f.name }))));
   }
 
@@ -511,10 +511,10 @@ export default function Home() {
             내 도감 주문서
           </Heading>
         </VStack>
-        <HStack className="g-count" gap={1.5} vAlign="center" aria-label={`넣은 이미지 ${inputs.length}개, 최대 3개`}>
+        <HStack className="g-count" gap={1.5} vAlign="center" aria-label={`넣은 이미지 ${inputs.length}개, 최대 ${MAX_IMAGES}개`}>
           <span className="g-pixel">AI</span>
           <Text weight="bold">
-            {inputs.length}/3
+            {inputs.length}/{MAX_IMAGES}
           </Text>
         </HStack>
       </HStack>
@@ -550,14 +550,14 @@ export default function Home() {
                   size="sm"
                   variant="ghost"
                   label="캡처"
-                  isDisabled={inputs.length >= 3}
+                  isDisabled={inputs.length >= MAX_IMAGES}
                   onClick={() => fileRef.current?.click()}
                 />
                 <Button
                   size="sm"
                   variant="ghost"
                   label="그리기"
-                  isDisabled={inputs.length >= 3}
+                  isDisabled={inputs.length >= MAX_IMAGES}
                   onClick={() => setSheetOpen("draw")}
                 />
                 <Button size="sm" variant="ghost" label="북마크" onClick={() => setSheetOpen("bookmark")} />

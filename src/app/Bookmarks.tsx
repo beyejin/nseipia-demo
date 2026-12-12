@@ -10,6 +10,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { Thumbnail } from "@astryxdesign/core/Thumbnail";
 import { VStack } from "@astryxdesign/core/VStack";
 import { loadFolders, newId, saveFolders, type BookmarkItem, type Folder } from "@/lib/bookmarks";
+import { MAX_IMAGES } from "@/lib/options";
 
 type Input = { src: string; label: string };
 
@@ -71,7 +72,7 @@ export function Bookmarks({ current, onPick }: { current: Input[]; onPick: (item
         <Text type="supporting">아직 비어 있습니다. 입력창에 캡처나 그림을 넣은 뒤 여기서 &quot;지금 넣은 것 이 폴더에 저장&quot;을 누르세요.</Text>
       ) : (
         <VStack gap={2}>
-          <Text type="supporting">누르면 주문 재료로 넣습니다 (최대 3개).</Text>
+          <Text type="supporting">누르면 주문 재료로 넣습니다 (최대 {MAX_IMAGES}개).</Text>
           <HStack gap={3} wrap="wrap">
             {folder.items.map((item) => (
               <Thumbnail

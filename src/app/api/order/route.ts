@@ -1,5 +1,5 @@
 import { askClaude, validImages, type ImagePayload } from "@/lib/claude";
-import { PARTS } from "@/lib/options";
+import { MAX_IMAGES, PARTS } from "@/lib/options";
 import { OrderSheetSchema } from "@/lib/schema";
 
 export const maxDuration = 60;
@@ -23,8 +23,8 @@ export async function POST(req: Request) {
   const body = (await req.json()) as { images?: ImagePayload[]; text?: string; part?: string };
   const images = validImages(body.images);
   const text = (body.text ?? "").trim().slice(0, 300);
-  if (images.length > 3 || (images.length === 0 && !text)) {
-    return Response.json({ error: "이미지를 1~3장 넣거나 원하는 옷을 말로 써 주세요." }, { status: 400 });
+  if (images.length > MAX_IMAGES || (images.length === 0 && !text)) {
+    return Response.json({ error: `이미지를 1~${MAX_IMAGES}장 넣거나 원하는 옷을 말로 써 주세요.` }, { status: 400 });
   }
   const part = PARTS.includes(body.part as (typeof PARTS)[number]) ? body.part! : "상의";
   const res = await askClaude(images, prompt(part, images.length, text), OrderSheetSchema);
