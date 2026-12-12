@@ -34,9 +34,17 @@ export const OrderSheetSchema = z.object({
     motif1: slot(MOTIFS_1),
     motif2: slot(MOTIFS_2),
   }),
+  keyword: z
+    .object({
+      text: z.string().describe("게임 Custom Keywords 칸에 그대로 넣을 영어 키워드. 쉼표로 구분, 공백 포함 200자 이내"),
+      sources: z.array(z.string()).describe("키워드로 넣은 요소 이름 (elements의 name 그대로)"),
+      ko: z.string().describe("키워드 뜻을 한국어로 짧게"),
+    })
+    .nullable()
+    .describe("4칸으로 못 옮긴 요소를 담는 커스텀 키워드. 키워드 기능 추가 전에 저장한 예시만 null"),
   missing: z
     .array(z.object({ element: z.string(), why: z.string() }))
-    .describe("4칸 선택지로 옮기지 못한 요소와 이유. 고른 부위 한 개에 들어갈 수 없어 뺀 요소도 여기에 둡니다"),
+    .describe("4칸과 커스텀 키워드 어디에도 못 넣은 요소와 이유. 고른 부위 한 개에 들어갈 수 없어 뺀 요소도 여기에 둡니다"),
 });
 
 export type OrderSheet = z.infer<typeof OrderSheetSchema>;

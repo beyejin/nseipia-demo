@@ -41,3 +41,6 @@ export const PARTS = ["상의", "하의", "원피스, 드레스", "아우터", "
 
 // 주문 재료로 넣을 수 있는 이미지 수: 원하는 아이템 사진 1장 + 게임에서 모은 캡처 3~4장.
 export const MAX_IMAGES = 5;
+
+// 게임 Custom Keywords 칸 조건: 공백 포함 200자, 영어 또는 일본어만 (12-12 태웅 확인).
+export const KEYWORD_MAX = 200;

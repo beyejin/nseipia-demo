@@ -17,17 +17,18 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Thumbnail } from "@astryxdesign/core/Thumbnail";
 import { VStack } from "@astryxdesign/core/VStack";
 import { EXAMPLE_INPUT, EXAMPLE_SHEET } from "@/lib/example";
-import { MAX_IMAGES, PARTS, SLOTS, type SlotKey } from "@/lib/options";
+import { KEYWORD_MAX, MAX_IMAGES, PARTS, SLOTS, type SlotKey } from "@/lib/options";
 import type { Feedback, How, OrderSheet } from "@/lib/schema";
 import { Bookmarks } from "./Bookmarks";
 import { DrawPad } from "./DrawPad";
 
 type Input = { src: string; label: string };
-type Choice = Record<SlotKey, string> & { color: string; itemType: string };
+type Choice = Record<SlotKey, string> & { color: string; itemType: string; keyword: string };
 type Line = [string, string];
 
 // 대화에 쌓이는 말풍선. 버튼이 있는 말풍선은 맨 마지막일 때만 버튼을 보여 줍니다.
@@ -43,7 +44,14 @@ type NewMsg =
 type Msg = NewMsg & { id: number };
 type AiMsg = Extract<Msg, { from: "ai" }>;
 
-const CHOICE_KEYS: (keyof Choice)[] = ["itemType", "color", "style", "material", "motif1", "motif2"];
+const CHOICE_KEYS: (keyof Choice)[] = ["itemType", "color", "style", "material", "motif1", "motif2", "keyword"];
+
+// 게임 Custom Keywords 칸에 못 들어가는 글: 200자 초과, 한국어. (영어나 일본어만 받습니다.)
+function keywordProblem(text: string) {
+  if (text.length > KEYWORD_MAX) return `${KEYWORD_MAX}자를 넘었어요 (${text.length}자). 줄여야 게임에 들어가요.`;
+  if (/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(text)) return "한국어는 게임 키워드 칸에 안 들어가요. 영어나 일본어로 써 주세요.";
+  return null;
+}
 
 // 옮긴 방식을 칸 오른쪽에 짧게 표시합니다.
 const HOW_TAG: Record<How, [string, string]> = {
@@ -87,6 +95,7 @@ function initialChoice(sheet: OrderSheet): Choice {
     material: sheet.slots.material.value,
     motif1: sheet.slots.motif1.value,
     motif2: sheet.slots.motif2.value,
+    keyword: sheet.keyword?.text ?? "",
   };
 }
 
@@ -223,6 +232,7 @@ export default function Home() {
       ["종류", current.itemType],
       ["색", current.color],
       ...SLOTS.map((s): Line => [s.label, current[s.key]]),
+      ...(current.keyword.trim() ? [["키워드", current.keyword.trim()] as Line] : []),
     ];
     push({ from: "user", inputs: [], text: said }, { from: "ai", kind: "order", lines, edited });
   }
@@ -315,6 +325,20 @@ export default function Home() {
                 );
               })}
             </Grid>
+            {sh.keyword && (
+              <>
+                <Dots />
+                <Section end={<span className="g-pixel">{`${sh.keyword.text.length}/${KEYWORD_MAX}`}</span>}>커스텀 키워드</Section>
+                <VStack className="g-field" gap={0.5} style={{ padding: "8px 12px", borderRadius: 14 }}>
+                  <span className="g-value" style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>
+                    {sh.keyword.text}
+                  </span>
+                </VStack>
+                <Text type="supporting" display="block">
+                  {sh.keyword.ko}
+                </Text>
+              </>
+            )}
             <Dots />
             {sh.missing.length > 0 && (
               <Text display="block">
@@ -340,6 +364,11 @@ export default function Home() {
                     : {sh.slots[s.key].reason}
                   </Text>
                 ))}
+                {sh.keyword && (
+                  <Text display="block">
+                    <Text weight="bold">커스텀 키워드</Text>: {sh.keyword.sources.join(", ")}을(를) 담았어요
+                  </Text>
+                )}
                 {sh.missing.map((x) => (
                   <Text key={x.element} display="block" color="secondary">
                     <Text weight="bold">{x.element}</Text>: {x.why}
@@ -397,6 +426,15 @@ export default function Home() {
                     onChange={(v) => setChoice({ ...choice, [s.key]: v })}
                   />
                 ))}
+                <TextArea
+                  label="커스텀 키워드"
+                  description={`영어나 일본어, ${KEYWORD_MAX}자 이내. 칸이 잠겨 있으면 비워 두세요. 지금 ${choice.keyword.length}자`}
+                  value={choice.keyword}
+                  rows={3}
+                  isDisabled={!isLast}
+                  status={keywordProblem(choice.keyword) ? { type: "warning", message: keywordProblem(choice.keyword)! } : undefined}
+                  onChange={(v) => setChoice({ ...choice, keyword: v })}
+                />
               </Grid>
             )}
             {isLast && choice && (
