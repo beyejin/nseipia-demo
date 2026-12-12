@@ -84,6 +84,8 @@ export const EXAMPLE_SHEET: OrderSheet = {
       "how": "가까운 선택지"
     }
   },
+  // 키워드 기능을 넣기 전에 저장한 실제 결과라 키워드가 없습니다.
+  "keyword": null,
   "missing": [
     {
       "element": "민트그린",
