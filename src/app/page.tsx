@@ -23,13 +23,31 @@ import { Thumbnail } from "@astryxdesign/core/Thumbnail";
 import { VStack } from "@astryxdesign/core/VStack";
 import { EXAMPLE_INPUT, EXAMPLE_SHEET } from "@/lib/example";
 import { KEYWORD_MAX, MAX_IMAGES, PARTS, SLOTS, type SlotKey } from "@/lib/options";
-import type { Feedback, How, OrderSheet } from "@/lib/schema";
+import type { Elements, Feedback, How, OrderSheet } from "@/lib/schema";
 import { Bookmarks } from "./Bookmarks";
 import { DrawPad } from "./DrawPad";
 
 type Input = { src: string; label: string };
 type Choice = Record<SlotKey, string> & { color: string; itemType: string; keyword: string };
 type Line = [string, string];
+type Pick = "must" | "avoid";
+type Request = { images: { mediaType: string; data: string }[]; text: string; part: string };
+
+// 요소 고르기 단계: 꼭 넣을 것 → 뺄 것 → 주문서
+const PICK_STEP: Record<Pick, { no: string; title: string; hint: string; next: string }> = {
+  must: {
+    no: "1/2",
+    title: "꼭 넣을 것을 골라 주세요",
+    hint: "사진과 말에서 찾은 요소예요. 결과에 꼭 나와야 하는 것만 눌러 주세요. 없으면 바로 다음으로 가도 돼요.",
+    next: "다음: 뺄 것 고르기",
+  },
+  avoid: {
+    no: "2/2",
+    title: "뺄 것을 골라 주세요",
+    hint: "사진에 보여도 원하지 않는 것을 눌러 주세요. 빼면 비슷한 모티프도 고르지 않아요.",
+    next: "주문서 만들기",
+  },
+};
 
 // 대화에 쌓이는 말풍선. 버튼이 있는 말풍선은 맨 마지막일 때만 버튼을 보여 줍니다.
 type NewMsg =
@@ -37,6 +55,7 @@ type NewMsg =
   | { from: "ai"; kind: "intro" }
   | { from: "ai"; kind: "loading"; text: string }
   | { from: "ai"; kind: "error"; text: string }
+  | { from: "ai"; kind: "pick"; step: Pick; elements: string[] }
   | { from: "ai"; kind: "sheet"; sheet: OrderSheet; example: boolean }
   | { from: "ai"; kind: "edit" }
   | { from: "ai"; kind: "order"; lines: Line[]; edited: number }
@@ -174,6 +193,9 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
   const [whyOpen, setWhyOpen] = useState<number | null>(null);
+  // 마지막으로 보낸 재료와 요소 칩 선택. 다시 만들 때 같은 재료에 선택만 더해 보냅니다.
+  const [lastRequest, setLastRequest] = useState<Request | null>(null);
+  const [picks, setPicks] = useState<Record<string, Pick>>({});
   const nextId = useRef(1);
   const fileRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLInputElement>(null);
@@ -206,13 +228,40 @@ export default function Home() {
     const said = value.trim();
     if (busy || (inputs.length === 0 && !said)) return;
     const sent = inputs;
-    push({ from: "user", inputs: sent, text: said, part }, { from: "ai", kind: "loading", text: "주문서를 쓰고 있어요…" });
+    push({ from: "user", inputs: sent, text: said, part }, { from: "ai", kind: "loading", text: "원하는 요소를 찾고 있어요…" });
     setInputs([]);
     setText("");
     setBusy(true);
     try {
-      const images = sent.map((i) => fromDataUrl(i.src));
-      openSheet(await post<OrderSheet>("/api/order", { images, text: said, part }), false);
+      const request = { images: sent.map((i) => fromDataUrl(i.src)), text: said, part };
+      setLastRequest(request);
+      setPicks({});
+      const found = await post<Elements>("/api/elements", request);
+      replaceLoading({ from: "ai", kind: "pick", step: "must", elements: found.elements.map((e) => e.name) });
+    } catch (e) {
+      replaceLoading({ from: "ai", kind: "error", text: e instanceof Error ? e.message : "요소를 찾지 못했습니다." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const picked = (p: Pick) => Object.keys(picks).filter((k) => picks[k] === p);
+
+  // 한 단계를 마칩니다. 꼭 넣을 것 다음에는 뺄 것을, 뺄 것 다음에는 주문서를 만듭니다.
+  async function finishStep(step: Pick, elements: string[]) {
+    if (busy || !lastRequest) return;
+    const chosen = picked(step);
+    const said = `${step === "must" ? "꼭 넣을 것" : "뺄 것"}: ${chosen.length ? chosen.join(", ") : "없음"}`;
+    if (step === "must") {
+      push({ from: "user", inputs: [], text: said }, { from: "ai", kind: "pick", step: "avoid", elements });
+      return;
+    }
+    const must = picked("must");
+    const avoid = chosen;
+    push({ from: "user", inputs: [], text: said }, { from: "ai", kind: "loading", text: "고른 대로 주문서를 쓰고 있어요…" });
+    setBusy(true);
+    try {
+      openSheet(await post<OrderSheet>("/api/order", { ...lastRequest, must, avoid }), false);
     } catch (e) {
       replaceLoading({ from: "ai", kind: "error", text: e instanceof Error ? e.message : "주문서를 만들지 못했습니다." });
     } finally {
@@ -293,6 +342,52 @@ export default function Home() {
         );
       case "error":
         return <Banner status="error" title={m.text} />;
+      case "pick": {
+        const st = PICK_STEP[m.step];
+        // 뺄 것 단계에서는 이미 꼭 넣기로 고른 요소를 보여 주지 않습니다.
+        const shown = m.step === "avoid" ? m.elements.filter((n) => picks[n] !== "must") : m.elements;
+        return (
+          <GameCard label="PICK" title={st.title} no={st.no}>
+            <Text type="supporting" display="block">
+              {st.hint}
+            </Text>
+            <HStack gap={1} wrap="wrap">
+              {shown.map((name) => {
+                const on = picks[name] === m.step;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className="g-pick"
+                    data-pick={on ? m.step : undefined}
+                    aria-pressed={on}
+                    disabled={!isLast || busy}
+                    onClick={() =>
+                      setPicks((prev) => {
+                        const next = { ...prev };
+                        if (on) delete next[name];
+                        else next[name] = m.step;
+                        return next;
+                      })
+                    }
+                  >
+                    {on && m.step === "must" ? "✓ " : ""}
+                    {name}
+                  </button>
+                );
+              })}
+            </HStack>
+            {isLast && (
+              <Button
+                variant="primary"
+                label={st.next}
+                isDisabled={busy}
+                onClick={() => finishStep(m.step, m.elements)}
+              />
+            )}
+          </GameCard>
+        );
+      }
       case "sheet": {
         const sh = m.sheet;
         const no = `#${String(messages.filter((x) => x.from === "ai" && x.kind === "sheet" && x.id <= m.id).length).padStart(2, "0")}`;
@@ -339,6 +434,12 @@ export default function Home() {
                 </Text>
               </>
             )}
+            {SLOTS.filter((s) => s.key.startsWith("motif") && sh.slots[s.key].how === "분위기로 흡수").map((s) => (
+              <Text key={s.key} type="supporting" display="block" color="secondary">
+                {GAME_LABEL[s.key]} {sh.slots[s.key].value}는 원하는 요소에서 온 게 아니라 분위기로 고른 칸이에요. 결과에 무늬가 생길
+                수 있어요.
+              </Text>
+            ))}
             <Dots />
             {sh.missing.length > 0 && (
               <Text display="block">

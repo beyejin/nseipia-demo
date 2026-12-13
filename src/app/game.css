@@ -197,3 +197,33 @@ body {
 .g-el {
   font-size: 13px;
 }
+
+/* 요소 칩: 누를 때마다 기본 → 꼭 넣기 → 빼기 → 기본 */
+.g-pick {
+  border: 1.5px solid var(--game-line);
+  border-radius: 14px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #fff;
+  color: var(--game-ink);
+  cursor: pointer;
+}
+
+.g-pick[data-pick="must"] {
+  border-color: #1b6b43;
+  background: #e3f6ea;
+  color: #1b6b43;
+}
+
+.g-pick[data-pick="avoid"] {
+  border-color: #a8471a;
+  background: #fbe9e1;
+  color: #a8471a;
+  text-decoration: line-through;
+}
+
+.g-pick:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

@@ -49,6 +49,20 @@ export const OrderSheetSchema = z.object({
 
 export type OrderSheet = z.infer<typeof OrderSheetSchema>;
 
+// 주문서 전에 고를 요소 목록
+export const ElementsSchema = z.object({
+  elements: z
+    .array(
+      z.object({
+        name: z.string().describe("요소 이름, 한국어 짧게 (예: 회색, 리본, 줄무늬)"),
+        kind: z.enum(["색", "소재감", "장식", "형태", "분위기"]),
+      }),
+    )
+    .describe("이미지와 말에서 뽑은, 고른 부위에 들어갈 수 있는 요소. 많아야 12개"),
+});
+
+export type Elements = z.infer<typeof ElementsSchema>;
+
 const keepOrChange = <T extends readonly [string, ...string[]]>(options: T) =>
   z.object({
     change: z.boolean().describe("다음 주문에서 이 칸을 바꿀지"),
