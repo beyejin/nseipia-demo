@@ -99,3 +99,25 @@ export const FeedbackSchema = z.object({
 });
 
 export type Feedback = z.infer<typeof FeedbackSchema>;
+
+// 주문서 전에 묻는 질문. 두 선택지 사이에서 갈리는 칸만, 많아야 3개입니다.
+export const QuestionsSchema = z.object({
+  questions: z
+    .array(
+      z.object({
+        slot: z.enum(["style", "material", "motif1", "motif2"]).describe("이 질문으로 정할 칸"),
+        ask: z.string().describe("칸 이름이나 영어 선택지 이름 없이 일상 말로 쓴 짧은 질문, 한국어 (예: 비치는 천도 괜찮아요?)"),
+        options: z
+          .array(
+            z.object({
+              label: z.string().describe("탭할 답, 한국어로 짧게 (예: 비쳐도 좋아요)"),
+              means: z.string().describe("이 답을 고르면 기울 선택지 값 (영어 선택지 이름 그대로)"),
+            }),
+          )
+          .describe("답 2~4개"),
+      }),
+    )
+    .describe("갈리는 칸에 대한 질문 0~3개. 입력만으로 칸이 분명하면 빈 배열"),
+});
+
+export type Questions = z.infer<typeof QuestionsSchema>;

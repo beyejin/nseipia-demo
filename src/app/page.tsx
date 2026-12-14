@@ -23,7 +23,7 @@ import { Thumbnail } from "@astryxdesign/core/Thumbnail";
 import { VStack } from "@astryxdesign/core/VStack";
 import { EXAMPLE_INPUT, EXAMPLE_SHEET } from "@/lib/example";
 import { KEYWORD_MAX, MAX_IMAGES, PARTS, SLOTS, type SlotKey } from "@/lib/options";
-import type { Elements, Feedback, How, OrderSheet } from "@/lib/schema";
+import type { Elements, Feedback, How, OrderSheet, Questions } from "@/lib/schema";
 import { Bookmarks } from "./Bookmarks";
 import { DrawPad } from "./DrawPad";
 
@@ -32,6 +32,10 @@ type Choice = Record<SlotKey, string> & { color: string; itemType: string; keywo
 type Line = [string, string];
 type Pick = "must" | "avoid";
 type Request = { images: { mediaType: string; data: string }[]; text: string; part: string };
+type Question = Questions["questions"][number];
+
+// 질문에서 따로 붙이는 답. 고르면 그 칸은 AI가 입력만 보고 정합니다.
+const NOT_SURE = "잘 모르겠어요";
 
 // 요소 고르기 단계: 꼭 넣을 것 → 뺄 것 → 주문서
 const PICK_STEP: Record<Pick, { no: string; title: string; hint: string; next: string }> = {
@@ -45,7 +49,7 @@ const PICK_STEP: Record<Pick, { no: string; title: string; hint: string; next: s
     no: "2/2",
     title: "뺄 것을 골라 주세요",
     hint: "사진에 보여도 원하지 않는 것을 눌러 주세요. 빼면 비슷한 모티프도 고르지 않아요.",
-    next: "주문서 만들기",
+    next: "다음",
   },
 };
 
@@ -56,6 +60,7 @@ type NewMsg =
   | { from: "ai"; kind: "loading"; text: string }
   | { from: "ai"; kind: "error"; text: string }
   | { from: "ai"; kind: "pick"; step: Pick; elements: string[] }
+  | { from: "ai"; kind: "ask"; question: Question; no: string }
   | { from: "ai"; kind: "sheet"; sheet: OrderSheet; example: boolean }
   | { from: "ai"; kind: "edit" }
   | { from: "ai"; kind: "order"; lines: Line[]; edited: number }
@@ -196,6 +201,9 @@ export default function Home() {
   // 마지막으로 보낸 재료와 요소 칩 선택. 다시 만들 때 같은 재료에 선택만 더해 보냅니다.
   const [lastRequest, setLastRequest] = useState<Request | null>(null);
   const [picks, setPicks] = useState<Record<string, Pick>>({});
+  // 갈리는 칸 질문과 지금까지 고른 답. 답을 다 고르면 주문서를 만듭니다.
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [answers, setAnswers] = useState<string[]>([]);
   const nextId = useRef(1);
   const fileRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLInputElement>(null);
@@ -247,7 +255,44 @@ export default function Home() {
 
   const picked = (p: Pick) => Object.keys(picks).filter((k) => picks[k] === p);
 
-  // 한 단계를 마칩니다. 꼭 넣을 것 다음에는 뺄 것을, 뺄 것 다음에는 주문서를 만듭니다.
+  async function makeOrder(answered: string[]) {
+    if (!lastRequest) return;
+    setBusy(true);
+    try {
+      openSheet(
+        await post<OrderSheet>("/api/order", { ...lastRequest, must: picked("must"), avoid: picked("avoid"), answers: answered }),
+        false,
+      );
+    } catch (e) {
+      replaceLoading({ from: "ai", kind: "error", text: e instanceof Error ? e.message : "주문서를 만들지 못했습니다." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const askMsg = (list: Question[], i: number): NewMsg => ({
+    from: "ai",
+    kind: "ask",
+    question: list[i],
+    no: `${i + 1}/${list.length}`,
+  });
+
+  // 질문 하나에 답합니다. 남은 질문이 있으면 다음 질문을, 없으면 주문서를 만듭니다.
+  function answer(q: Question, label: string) {
+    if (busy) return;
+    const option = q.options.find((o) => o.label === label);
+    const next = option ? [...answers, `${q.ask} → ${option.label} (${option.means})`] : answers;
+    setAnswers(next);
+    const i = questions.indexOf(q) + 1;
+    if (i < questions.length) {
+      push({ from: "user", inputs: [], text: label }, askMsg(questions, i));
+      return;
+    }
+    push({ from: "user", inputs: [], text: label }, { from: "ai", kind: "loading", text: "답한 대로 주문서를 쓰고 있어요…" });
+    makeOrder(next);
+  }
+
+  // 한 단계를 마칩니다. 꼭 넣을 것 다음에는 뺄 것을, 뺄 것 다음에는 갈리는 칸 질문을 받아 옵니다.
   async function finishStep(step: Pick, elements: string[]) {
     if (busy || !lastRequest) return;
     const chosen = picked(step);
@@ -256,17 +301,23 @@ export default function Home() {
       push({ from: "user", inputs: [], text: said }, { from: "ai", kind: "pick", step: "avoid", elements });
       return;
     }
-    const must = picked("must");
-    const avoid = chosen;
-    push({ from: "user", inputs: [], text: said }, { from: "ai", kind: "loading", text: "고른 대로 주문서를 쓰고 있어요…" });
+    push({ from: "user", inputs: [], text: said }, { from: "ai", kind: "loading", text: "더 물어볼 게 있는지 보고 있어요…" });
+    setAnswers([]);
     setBusy(true);
+    let found: Question[] = [];
     try {
-      openSheet(await post<OrderSheet>("/api/order", { ...lastRequest, must, avoid }), false);
-    } catch (e) {
-      replaceLoading({ from: "ai", kind: "error", text: e instanceof Error ? e.message : "주문서를 만들지 못했습니다." });
-    } finally {
-      setBusy(false);
+      found = (await post<Questions>("/api/questions", { ...lastRequest, must: picked("must"), avoid: chosen })).questions;
+    } catch {
+      // 질문을 못 받아도 주문서는 만들 수 있으므로 바로 넘어갑니다.
     }
+    setQuestions(found);
+    setBusy(false);
+    if (found.length === 0) {
+      replaceLoading({ from: "ai", kind: "loading", text: "고른 대로 주문서를 쓰고 있어요…" });
+      await makeOrder([]);
+      return;
+    }
+    replaceLoading(askMsg(found, 0));
   }
 
   function tryExample() {
@@ -388,6 +439,27 @@ export default function Home() {
           </GameCard>
         );
       }
+      case "ask":
+        return (
+          <GameCard label="QUESTION" title={m.question.ask} no={m.no}>
+            <Text type="supporting" display="block">
+              하나만 눌러 주세요. 고른 답에 맞춰 칸을 정해요.
+            </Text>
+            <HStack gap={1} wrap="wrap">
+              {[...m.question.options.map((o) => o.label), NOT_SURE].map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  className="g-pick"
+                  disabled={!isLast || busy}
+                  onClick={() => answer(m.question, label)}
+                >
+                  {label}
+                </button>
+              ))}
+            </HStack>
+          </GameCard>
+        );
       case "sheet": {
         const sh = m.sheet;
         const no = `#${String(messages.filter((x) => x.from === "ai" && x.kind === "sheet" && x.id <= m.id).length).padStart(2, "0")}`;
