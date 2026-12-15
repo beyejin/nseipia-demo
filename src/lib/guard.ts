@@ -2,7 +2,7 @@
 // 메모리에만 세므로 Vercel 인스턴스가 여러 개 뜨면 인스턴스마다 따로 셉니다(완전한 차단은 아님).
 
 const WINDOW_MS = 10 * 60 * 1000;
-const LIMIT = 20; // 한 IP가 10분에 부를 수 있는 AI 호출 수 (세 API 합산)
+const LIMIT = 20; // 한 IP가 10분에 부를 수 있는 AI 호출 수 (네 API 합산)
 const hits = new Map<string, number[]>();
 
 function clientIp(req: Request) {
