@@ -351,11 +351,20 @@ export default function Home() {
         return choice[s.key] === slot.value
           ? `${s.label} ${slot.value}: ${slot.how} (${slot.sources.join(", ")})`
           : `${s.label} ${choice[s.key]}: 사용자가 고침`;
-      }).join(" / ");
+      });
+      // 키워드로 옮긴 요소도 알려 줘야, 키워드 요소가 안 보일 때 이유와 다음 제안을 맞게 낼 수 있습니다.
+      const keyword = choice.keyword.trim();
+      if (keyword) {
+        how.push(
+          sheet.keyword && keyword === sheet.keyword.text
+            ? `커스텀 키워드: ${sheet.keyword.sources.join(", ")}`
+            : "커스텀 키워드: 사용자가 고침",
+        );
+      }
       const feedback = await post<Feedback>("/api/feedback", {
         image: fromDataUrl(src),
         elements: sheet.elements.map((e) => e.name),
-        how,
+        how: how.join(" / "),
         order: choice,
       });
       replaceLoading({ from: "ai", kind: "feedback", feedback, choice });
@@ -660,8 +669,11 @@ export default function Home() {
         );
       case "feedback": {
         const f = m.feedback;
-        // 한 번에 한 칸만 바꿉니다. AI가 여러 칸을 골라도 첫 칸만 씁니다.
-        const changes = SLOTS.filter((s) => f.next[s.key].change).slice(0, 1);
+        // 한 번에 한 곳만 바꿉니다. AI가 여러 곳을 골라도 4칸 중 첫 칸, 없으면 키워드만 씁니다.
+        // 키워드가 비어 있던 주문(칸이 잠긴 이용자)에는 키워드 제안을 쓰지 않습니다.
+        const slot = SLOTS.find((s) => f.next[s.key].change);
+        const keywordChange =
+          !slot && f.next.keyword?.change && m.choice.keyword.trim() !== "" && f.next.keyword.to.trim() !== "";
         return (
           <GameCard label="RESULT CHECK" title="샘플을 비교했어요">
             <Text display="block" weight="semibold">
@@ -685,22 +697,33 @@ export default function Home() {
             <Text type="supporting" display="block">
               결과가 하루 뒤에 나오니, 한 번에 한 칸만 바꿔야 무엇이 효과였는지 알 수 있어요.
             </Text>
-            {changes.length === 0 && <Text color="secondary">지금 주문서를 그대로 두는 편이 나아요.</Text>}
-            {changes.map((s) => (
-              <Text key={s.key} display="block">
+            {!slot && !keywordChange && <Text color="secondary">지금 주문서를 그대로 두는 편이 나아요.</Text>}
+            {slot && (
+              <Text display="block">
                 <Text weight="semibold">
-                  {GAME_LABEL[s.key]}: {m.choice[s.key]} → {f.next[s.key].to}
+                  {GAME_LABEL[slot.key]}: {m.choice[slot.key]} → {f.next[slot.key].to}
                 </Text>{" "}
-                {f.next[s.key].why}
+                {f.next[slot.key].why}
               </Text>
-            ))}
-            {isLast && changes.length > 0 && (
+            )}
+            {keywordChange && (
+              <VStack gap={1}>
+                <Text weight="semibold">커스텀 키워드</Text>
+                <Text type="supporting" display="block">
+                  지금: {m.choice.keyword}
+                </Text>
+                <Text display="block">바꿀 키워드: {f.next.keyword.to}</Text>
+                <Text display="block">{f.next.keyword.why}</Text>
+              </VStack>
+            )}
+            {isLast && (slot || keywordChange) && (
               <Button
                 variant="primary"
                 label="제안대로 다음 주문서 만들기"
                 onClick={() => {
                   const next = { ...m.choice };
-                  for (const s of changes) next[s.key] = f.next[s.key].to;
+                  if (slot) next[slot.key] = f.next[slot.key].to;
+                  else next.keyword = f.next.keyword.to.trim();
                   setChoice(next);
                   push({ from: "user", inputs: [], text: "제안대로 바꿔 볼게요" }, { from: "ai", kind: "edit" });
                 }}

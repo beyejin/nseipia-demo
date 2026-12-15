@@ -70,7 +70,13 @@ const keepOrChange = <T extends readonly [string, ...string[]]>(options: T) =>
     why: z.string().describe("이유, 한국어 한 문장"),
   });
 
-export const CAUSES = ["칸 경쟁에서 밀림", "가까운 선택지라 약함", "실루엣이 덮어씀", "직접 넣었는데 안 나옴"] as const;
+export const CAUSES = [
+  "칸 경쟁에서 밀림",
+  "가까운 선택지라 약함",
+  "실루엣이 덮어씀",
+  "직접 넣었는데 안 나옴",
+  "키워드에 넣었는데 안 나옴",
+] as const;
 
 export const FeedbackSchema = z.object({
   seen: z
@@ -84,7 +90,7 @@ export const FeedbackSchema = z.object({
         cause: z
           .enum(CAUSES)
           .describe(
-            "안 보인 이유 추정. 칸 경쟁에서 밀림: 넣을 칸이 없어 주문서에 못 들어감. 가까운 선택지라 약함: 가까운 선택지·분위기로 옮겨 결과에 약하게 나옴. 실루엣이 덮어씀: 종류·실루엣 모양이 결과를 좌우함. 직접 넣었는데 안 나옴: 같은 뜻의 선택지를 넣었는데도 안 보임",
+            "안 보인 이유 추정. 칸 경쟁에서 밀림: 넣을 칸이 없어 주문서에 못 들어감. 가까운 선택지라 약함: 가까운 선택지·분위기로 옮겨 결과에 약하게 나옴. 실루엣이 덮어씀: 종류·실루엣 모양이 결과를 좌우함. 직접 넣었는데 안 나옴: 같은 뜻의 선택지를 넣었는데도 안 보임. 키워드에 넣었는데 안 나옴: 커스텀 키워드에 적었는데도 안 보임",
           ),
       }),
     )
@@ -95,6 +101,13 @@ export const FeedbackSchema = z.object({
     material: keepOrChange(MATERIALS),
     motif1: keepOrChange(MOTIFS_1),
     motif2: keepOrChange(MOTIFS_2),
+    keyword: z.object({
+      change: z.boolean().describe("다음 주문에서 커스텀 키워드를 바꿀지"),
+      to: z
+        .string()
+        .describe("바꾼 커스텀 키워드 전체. 영어만, 공백 포함 200자 이내. 바꾸지 않으면 지금 키워드 그대로(없으면 빈 문자열)"),
+      why: z.string().describe("이유, 한국어 한 문장"),
+    }),
   }),
 });
 
