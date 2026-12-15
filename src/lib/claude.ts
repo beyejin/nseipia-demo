@@ -6,8 +6,10 @@ const MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as co
 type MediaType = (typeof MEDIA_TYPES)[number];
 export type ImagePayload = { mediaType: string; data: string };
 
-export function validImages(images: ImagePayload[] | undefined) {
-  return (images ?? []).filter((i) => MEDIA_TYPES.includes(i.mediaType as MediaType));
+export function validImages(images: unknown) {
+  return (Array.isArray(images) ? images : []).filter(
+    (i): i is ImagePayload => typeof i?.data === "string" && MEDIA_TYPES.includes(i.mediaType as MediaType),
+  );
 }
 
 // 이미지 + 지시문을 보내고, 스키마에 맞는 JSON을 받아 Response로 돌려줍니다.

@@ -1,4 +1,5 @@
 import { askClaude, validImages, type ImagePayload } from "@/lib/claude";
+import { guard } from "@/lib/guard";
 import { MAX_IMAGES, PARTS, SLOTS } from "@/lib/options";
 import { QuestionsSchema } from "@/lib/schema";
 import { cleanNames } from "@/lib/names";
@@ -27,9 +28,11 @@ ${optionList}
 7. 화면에 그대로 보이는 글이므로 중간점(·)을 쓰지 않습니다.`;
 
 export async function POST(req: Request) {
-  const body = (await req.json()) as { images?: ImagePayload[]; text?: string; part?: string; must?: string[]; avoid?: string[] };
+  const g = await guard<{ images?: ImagePayload[]; text?: string; part?: string; must?: string[]; avoid?: string[] }>(req);
+  if ("error" in g) return g.error;
+  const body = g.body;
   const images = validImages(body.images);
-  const text = (body.text ?? "").trim().slice(0, 300);
+  const text = (typeof body.text === "string" ? body.text : "").trim().slice(0, 300);
   if (images.length > MAX_IMAGES || (images.length === 0 && !text)) {
     return Response.json({ error: `이미지를 1~${MAX_IMAGES}장 넣거나 원하는 옷을 말로 써 주세요.` }, { status: 400 });
   }
