@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { Button } from "@astryxdesign/core/Button";
@@ -24,6 +24,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { EXAMPLE_INPUT, EXAMPLE_SHEET } from "@/lib/example";
 import { KEYWORD_MAX, MAX_IMAGES, PARTS, SLOTS, type SlotKey } from "@/lib/options";
 import type { Elements, Feedback, How, OrderSheet, Questions } from "@/lib/schema";
+import { loadSession, saveSession } from "@/lib/session";
 import { Bookmarks } from "./Bookmarks";
 import { DrawPad } from "./DrawPad";
 
@@ -67,6 +68,16 @@ type NewMsg =
   | { from: "ai"; kind: "feedback"; feedback: Feedback; choice: Choice };
 type Msg = NewMsg & { id: number };
 type AiMsg = Extract<Msg, { from: "ai" }>;
+type Saved = {
+  messages: Msg[];
+  sheet: OrderSheet | null;
+  choice: Choice | null;
+  part: string;
+  lastRequest: Request | null;
+  picks: Record<string, Pick>;
+  questions: Question[];
+  answers: string[];
+};
 
 const CHOICE_KEYS: (keyof Choice)[] = ["itemType", "color", "style", "material", "motif1", "motif2", "keyword"];
 
@@ -207,8 +218,53 @@ export default function Home() {
   const nextId = useRef(1);
   const fileRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLInputElement>(null);
+  // 저장한 대화를 불러온 뒤에만 저장합니다. 불러오기 전 첫 화면으로 덮어쓰지 않기 위해서입니다.
+  const [restored, setRestored] = useState(false);
 
-  const make = (m: NewMsg): Msg => ({ ...m, id: nextId.current++ });
+  useEffect(() => {
+    const saved = loadSession<Saved>();
+    if (saved?.messages?.length) {
+      setMessages(saved.messages);
+      setSheet(saved.sheet);
+      setChoice(saved.choice);
+      setPart(saved.part);
+      setLastRequest(saved.lastRequest);
+      setPicks(saved.picks);
+      setQuestions(saved.questions ?? []);
+      setAnswers(saved.answers ?? []);
+      nextId.current = Math.max(...saved.messages.map((m) => m.id)) + 1;
+    }
+    setRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
+    // 이미지는 저장하지 않습니다. 북마크와 같은 저장 공간(보통 5MB)을 나눠 쓰기 때문입니다.
+    // 진행 중 말풍선도 빼서, 다시 열었을 때 멈춘 로딩이 남지 않게 합니다.
+    const kept = messages
+      .filter((m) => !(m.from === "ai" && m.kind === "loading"))
+      .map((m) =>
+        m.from === "user" && m.inputs.length > 0
+          ? { ...m, inputs: [], text: [`이미지 ${m.inputs.length}장`, m.text].filter(Boolean).join(", ") }
+          : m,
+      );
+    const last = kept[kept.length - 1];
+    const saved: Saved = {
+      messages: kept,
+      sheet,
+      choice,
+      part,
+      // 요소 고르기와 질문 중일 때만 주문서를 만들 재료가 필요합니다. 이때는 이미지도 함께 둡니다.
+      lastRequest: last.from === "ai" && (last.kind === "pick" || last.kind === "ask") ? lastRequest : null,
+      picks,
+      questions,
+      answers,
+    };
+    // 공간이 모자라면 재료 이미지를 빼고 주문서만이라도 남깁니다.
+    if (!saveSession(saved)) saveSession({ ...saved, lastRequest: null });
+  }, [restored, messages, sheet, choice, part, lastRequest, picks, questions, answers]);
+
+  const make =(m: NewMsg): Msg => ({ ...m, id: nextId.current++ });
   const push = (...ms: NewMsg[]) => setMessages((prev) => [...prev, ...ms.map(make)]);
   // "loading" 말풍선을 결과 말풍선으로 바꿉니다.
   const replaceLoading = (m: NewMsg) =>
